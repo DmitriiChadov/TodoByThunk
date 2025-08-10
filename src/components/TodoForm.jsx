@@ -1,27 +1,19 @@
 import { useState } from 'react';
+import { useDispatch } from 'react-redux';
+import { addTodo, fetchTodos } from '../store/todosSlice';
 
-const TodoForm = ({ onAdd }) => {
+const TodoForm = () => {
     const [title, setTitle] = useState('');
+    const dispatch = useDispatch();
 
     const handleSubmit = (event) => {
         event.preventDefault();
         if (!title.trim()) return;
 
-        const newTodo = {
-            title,
-            completed: false,
-        };
-
-        fetch('http://localhost:3001/todos', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(newTodo),
-        })
-            .then((response) => response.json())
-            .then((data) => {
-                setTitle('');
-                onAdd();
-            });
+        dispatch(addTodo(title)).then(() => {
+            dispatch(fetchTodos());
+        });
+        setTitle('');
     };
 
     return (

@@ -1,26 +1,22 @@
-import React, { useState } from 'react';
+import React, { useEffect } from 'react';
+import { useSelector, useDispatch } from 'react-redux';
+import { fetchTodos, deleteTodo, toggleTodo } from '../store/todosSlice';
+import { setSearchTerm, toggleSort } from '../store/uiSlice';
 
-const TodoList = ({ todos, setTodos }) => {
-    const [searchTerm, setSearchTerm] = useState('');
-    const [sorted, setSorted] = useState(false);
+const TodoList = () => {
+    const dispatch = useDispatch();
+    const todos = useSelector((state) => state.todos.items || []);
+    const loading = useSelector((state) => state.todos.loading);
+    const error = useSelector((state) => state.todos.error);
+    const searchTerm = useSelector((state) => state.ui.searchTerm);
+    const sorted = useSelector((state) => state.ui.sorted);
 
-    const deleteTodo = (id) => {
-        fetch(`http://localhost:3001/todos/${id}`, {
-            method: 'DELETE',
-        }).then(() => {
-            setTodos(todos.filter((todo) => todo.id !== id));
-        });
-    };
+    useEffect(() => {
+        dispatch(fetchTodos());
+    }, [dispatch]);
 
-    const toggleComplete = (todo) => {
-        const updatedTodo = { ...todo, completed: !todo.completed };
-
-        fetch(`http://localhost:3001/todos/${todo.id}`, {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(updatedTodo),
-        }).then(() => setTodos(todos.map((t) => (t.id === todo.id ? updatedTodo : t))));
-    };
+    if (loading) return <p>Загрузка...</p>;
+    if (error) return <p>Ошибка: {error}</p>;
 
     const filteredTodos = todos
         .filter((todo) =>
@@ -28,16 +24,18 @@ const TodoList = ({ todos, setTodos }) => {
         )
         .sort((a, b) => (sorted ? a.title.localeCompare(b.title) : 0));
 
+    if (loading) return <p>Загрузка дел...</p>;
+
     return (
         <div>
             <input
                 type="text"
                 placeholder="Поиск дела..."
                 value={searchTerm}
-                onChange={(event) => setSearchTerm(event.target.value)}
+                onChange={(event) => dispatch(setSearchTerm(event.target.value))}
             />
 
-            <button onClick={() => setSorted(!sorted)}>
+            <button onClick={() => dispatch(toggleSort())}>
                 {sorted ? 'Отменить сортировку' : 'Сортировать по алфавиту'}
             </button>
 
@@ -48,11 +46,11 @@ const TodoList = ({ todos, setTodos }) => {
                             textDecoration: todo.completed ? 'line-through' : 'none',
                             cursor: 'pointer',
                         }}
-                        onClick={() => toggleComplete(todo)}
+                        onClick={() => dispatch(toggleTodo(todo))}
                     >
                         {todo.title}
                     </span>
-                    <button onClick={() => deleteTodo(todo.id)}>❌</button>
+                    <button onClick={() => dispatch(deleteTodo(todo.id))}>❌</button>
                 </div>
             ))}
         </div>
